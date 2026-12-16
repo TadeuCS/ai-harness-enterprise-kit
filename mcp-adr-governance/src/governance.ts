@@ -48,6 +48,7 @@ const SENSITIVE_EXTENSIONS = [".pem", ".key", ".p12", ".pfx"];
  */
 function extractMetadataField(content: string, fieldName: string): string {
   const escaped = fieldName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- fieldName is regex-escaped above (false positive)
   const regex = new RegExp(`^\\s*-\\s*\\*\\*${escaped}\\*\\*:\\s*(.+)$`, "im");
   const match = content.match(regex);
   return match ? match[1].trim() : "Unknown";
