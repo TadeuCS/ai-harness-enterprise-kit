@@ -106,7 +106,7 @@ Executa todos os `tests/*.test.sh` (shell puro, sem dependências): `harness-syn
 
 ## Plugin `enterprise-harness`
 
-`plugins/enterprise-harness/` empacota no formato de plugin do Claude Code as skills `sdd-feature-kickoff` e `sast-security-audit`, o hook `PreToolUse` que bloqueia `.env`, `*.pem` e `secrets/`, o `PostToolUse` de typecheck e o MCP `adr-governance`. É a fonte única dessas peças (as cópias em `.claude/skills` foram removidas; veja o [ADR 0002](docs/adr/0002-plugin-packaging.md)). Para testar localmente: `claude --plugin-dir plugins/enterprise-harness`. O `harness-sync.sh` e o `publish-nexus.sh` distribuem o diretório `plugins/` junto com o kit.
+`plugins/enterprise-harness/` empacota no formato de plugin do Claude Code as skills `sdd-feature-kickoff` e `sast-security-audit`, o hook `PreToolUse` que bloqueia `.env`, `*.pem` e `secrets/`, e o `PostToolUse` de typecheck. O MCP `adr-governance` não vai no plugin: é distribuído pelo `.mcp.json` da raiz (ADR 0002). É a fonte única dessas peças (as cópias em `.claude/skills` foram removidas; veja o [ADR 0002](docs/adr/0002-plugin-packaging.md)). As skills só existem via plugin: carregue-o com `claude --plugin-dir plugins/enterprise-harness` (teste local) ou instale-o via marketplace/`claude plugin install` quando publicado. O `harness-sync.sh` e o `publish-nexus.sh` distribuem o diretório `plugins/` junto com o kit.
 
 ---
 
@@ -120,8 +120,7 @@ Executa todos os `tests/*.test.sh` (shell puro, sem dependências): `harness-syn
 ├── plugins/enterprise-harness/           # Plugin versionável do Claude Code (ADR 0002)
 │   ├── .claude-plugin/plugin.json
 │   ├── hooks/{hooks.json,block-sensitive-files.sh}
-│   ├── skills/{sdd-feature-kickoff,sast-security-audit}/SKILL.md
-│   └── .mcp.json
+│   └── skills/{sdd-feature-kickoff,sast-security-audit}/SKILL.md
 ├── tests/                                # Testes em shell puro (BDD, descrições em pt-BR)
 ├── .github/workflows/ci-cd.yml           # GitHub Actions (Testes + SAST + Nexus + AWS/Rancher)
 ├── .gitlab-ci.yml                        # GitLab CI (SAST + Build + Nexus + ArgoCD/Rancher OCI)

@@ -17,7 +17,7 @@ it "copia os arquivos de harness esperados" bash -c "
     [ -f \"\$f\" ] || { echo missing \$f; exit 1; }; done"
 it "sincroniza o plugin enterprise-harness" bash -c "
   cd '${TMP}/t' && for f in plugins/enterprise-harness/.claude-plugin/plugin.json \
-    plugins/enterprise-harness/hooks/hooks.json plugins/enterprise-harness/.mcp.json \
+    plugins/enterprise-harness/hooks/hooks.json \
     plugins/enterprise-harness/skills/sdd-feature-kickoff/SKILL.md \
     plugins/enterprise-harness/skills/sast-security-audit/SKILL.md; do
     [ -f \"\$f\" ] || { echo missing \$f; exit 1; }; done"

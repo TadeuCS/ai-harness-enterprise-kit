@@ -59,7 +59,7 @@ Em vez de depender de cópias manuais ou submódulos Git frágeis:
 - O script `scripts/harness-sync.sh` atua como CLI de bootstrap para desenvolvedores e containers (`.devcontainer`), garantindo que todos utilizem exatamente a versão homologada pela equipe de Plataforma/Segurança.
 
 ### 2.1 Plugin Versionável
-`plugins/enterprise-harness/` (SemVer em `plugin.json`) é a fonte única de skills, hooks e do registro MCP para o Claude Code, incluído no tarball do Nexus e sincronizado pelo `harness-sync.sh`. Decisão em [ADR 0002](docs/adr/0002-plugin-packaging.md). Os testes de contrato vivem em `tests/` e rodam via `scripts/test.sh`.
+`plugins/enterprise-harness/` (SemVer em `plugin.json`) é a fonte única de skills e hooks para o Claude Code (o registro MCP segue no `.mcp.json` da raiz), incluído no tarball do Nexus e sincronizado pelo `harness-sync.sh`. Decisão em [ADR 0002](docs/adr/0002-plugin-packaging.md). Os testes de contrato vivem em `tests/` e rodam via `scripts/test.sh`.
 
 ### 3. Governança em Tempo de Execução (MCP + Hooks)
 - **Camada Preventiva (Hooks)**: `plugins/enterprise-harness/hooks/block-sensitive-files.sh` intercepta chamadas de leitura/escrita antes da execução (`PreToolUse`) e bloqueia acesso a `.env`, chaves `.pem`/`.key` e arquivos de segredos.
