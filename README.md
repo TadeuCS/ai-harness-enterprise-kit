@@ -23,7 +23,7 @@ O mesmo conjunto de regras de negócio, segurança e SDD é traduzido para os pr
 
 | Ferramenta / Harness | Arquivo(s) de Entrada | Hooks / Guardrails | Skills / Comandos | Integração MCP |
 | :--- | :--- | :--- | :--- | :--- |
-| **Claude Code** | `CLAUDE.md`, `.claude/settings.json` | `PreToolUse` (`block-sensitive-files.sh`), `PostToolUse` | `.claude/skills/*/SKILL.md` | `.mcp.json` |
+| **Claude Code** | `CLAUDE.md`, `.claude/settings.json` | `PreToolUse` (`block-sensitive-files.sh`), `PostToolUse` | `plugins/enterprise-harness/skills/*/SKILL.md` | `.mcp.json` |
 | **Codex CLI** | `AGENTS.md` | Regras explícitas de bloqueio e SAST | Fluxo SDD & Audit | Via CLI / stdio |
 | **OpenCode** | `opencode.json` | Permissões e instruções globais | Prompts reutilizáveis | `mcp` nativo no JSON |
 | **Gemini / Antigravity** | `GEMINI.md` | Guardrails de segurança e SAST | Skills compatíveis | MCP stdio |
@@ -91,8 +91,22 @@ npm run build
 ```bash
 bash -n scripts/publish-nexus.sh
 bash -n scripts/harness-sync.sh
-bash -n .claude/hooks/block-sensitive-files.sh
+bash -n plugins/enterprise-harness/hooks/block-sensitive-files.sh
 ```
+
+### 5. Rodar os Testes Shell (`scripts/test.sh`)
+
+```bash
+bash scripts/test.sh
+```
+
+Executa todos os `tests/*.test.sh` (shell puro, sem dependências): `harness-sync.sh`, hook de arquivos sensíveis, validade do plugin e `publish-nexus.sh --dry-run` (requer `mcp-adr-governance/dist`, gerado por `npm run build`).
+
+---
+
+## Plugin `enterprise-harness`
+
+`plugins/enterprise-harness/` empacota no formato de plugin do Claude Code as skills `sdd-feature-kickoff` e `sast-security-audit`, o hook `PreToolUse` que bloqueia `.env`, `*.pem` e `secrets/`, o `PostToolUse` de typecheck e o MCP `adr-governance`. É a fonte única dessas peças (as cópias em `.claude/skills` foram removidas; veja o [ADR 0002](docs/adr/0002-plugin-packaging.md)). Para testar localmente: `claude --plugin-dir plugins/enterprise-harness`. O `harness-sync.sh` e o `publish-nexus.sh` distribuem o diretório `plugins/` junto com o kit.
 
 ---
 
@@ -102,11 +116,13 @@ bash -n .claude/hooks/block-sensitive-files.sh
 .
 ├── .devcontainer/devcontainer.json       # Ambiente padronizado (Java 21, Node 22, Python 3.12, SonarLint)
 ├── .claude/                              # Configuração completa para Claude Code
-│   ├── settings.json
-│   ├── hooks/block-sensitive-files.sh
-│   └── skills/
-│       ├── sdd-feature-kickoff/SKILL.md
-│       └── sast-security-audit/SKILL.md
+│   └── settings.json                     # Aponta o hook para o plugin
+├── plugins/enterprise-harness/           # Plugin versionável do Claude Code (ADR 0002)
+│   ├── .claude-plugin/plugin.json
+│   ├── hooks/{hooks.json,block-sensitive-files.sh}
+│   ├── skills/{sdd-feature-kickoff,sast-security-audit}/SKILL.md
+│   └── .mcp.json
+├── tests/                                # Testes em shell puro (BDD, descrições em pt-BR)
 ├── .github/workflows/ci-cd.yml           # GitHub Actions (Testes + SAST + Nexus + AWS/Rancher)
 ├── .gitlab-ci.yml                        # GitLab CI (SAST + Build + Nexus + ArgoCD/Rancher OCI)
 ├── .mcp.json                             # Registro do MCP Server para clientes compatíveis
