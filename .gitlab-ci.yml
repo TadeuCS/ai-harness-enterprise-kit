@@ -15,7 +15,7 @@ validate-scripts:
     - bash -n scripts/publish-nexus.sh
     - bash -n scripts/harness-sync.sh
     - bash -n plugins/enterprise-harness/hooks/block-sensitive-files.sh
-    - bash -n scripts/test.sh tests/*.sh
+    - for f in scripts/test.sh tests/*.sh; do bash -n "$f" || exit 1; done
 
 mcp-test-and-build:
   stage: test
