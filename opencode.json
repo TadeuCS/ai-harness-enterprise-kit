@@ -1,0 +1,42 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": [
+    "GUIDELINES.md",
+    "ARCHITECTURE.md"
+  ],
+  "mcp": {
+    "adr-governance": {
+      "type": "local",
+      "command": [
+        "node",
+        "mcp-adr-governance/dist/index.js"
+      ],
+      "enabled": true,
+      "environment": {
+        "HARNESS_REPO_ROOT": "."
+      }
+    }
+  },
+  "permission": {
+    "read": {
+      ".env": "deny",
+      ".env.*": "deny",
+      "*.pem": "deny",
+      "*.key": "deny",
+      "secrets/**": "deny"
+    },
+    "edit": {
+      ".env": "deny",
+      ".env.*": "deny",
+      "*.pem": "deny",
+      "*.key": "deny",
+      "secrets/**": "deny"
+    }
+  },
+  "tools": {
+    "bash": true,
+    "read": true,
+    "write": true,
+    "edit": true
+  }
+}

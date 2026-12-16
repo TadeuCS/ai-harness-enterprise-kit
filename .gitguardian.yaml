@@ -1,0 +1,13 @@
+version: 2
+
+secret:
+  ignored_paths:
+    - "**/node_modules/**"
+    - "**/dist/**"
+    - "**/coverage/**"
+    - "**/.git/**"
+    - "mcp-adr-governance/tests/**"
+    - "docs/**"
+  ignored_matches:
+    - name: Example placeholder token
+      match: "changeme-example-token-not-real"

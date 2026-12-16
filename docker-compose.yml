@@ -1,0 +1,57 @@
+services:
+  nexus:
+    image: sonatype/nexus3:3.70.1
+    container_name: harness-nexus
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    volumes:
+      - nexus-data:/nexus-data
+    environment:
+      INSTALL4J_ADD_VM_PARAMS: "-Xms512m -Xmx1024m -XX:MaxDirectMemorySize=1024m"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8081/service/rest/v1/status"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
+
+  sonarqube:
+    image: sonarqube:community
+    container_name: harness-sonarqube
+    restart: unless-stopped
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonarqube-data:/opt/sonarqube/data
+      - sonarqube-logs:/opt/sonarqube/logs
+      - sonarqube-extensions:/opt/sonarqube/extensions
+    environment:
+      SONAR_ES_BOOTSTRAP_CHECKS_DISABLE: "true"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:9000/api/system/status | grep -q '\"status\":\"UP\"'"]
+      interval: 30s
+      timeout: 10s
+      retries: 10
+      start_period: 90s
+
+  semgrep:
+    image: semgrep/semgrep:latest
+    container_name: harness-semgrep
+    profiles:
+      - sast
+    volumes:
+      - .:/src:ro
+    working_dir: /src
+    command: ["semgrep", "scan", "--config", "auto", "--error", "/src"]
+    healthcheck:
+      test: ["CMD", "semgrep", "--version"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  nexus-data:
+  sonarqube-data:
+  sonarqube-logs:
+  sonarqube-extensions:

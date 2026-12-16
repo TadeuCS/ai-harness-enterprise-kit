@@ -1,0 +1,74 @@
+stages:
+  - validate
+  - test
+  - sast
+  - publish
+  - gitops
+
+variables:
+  NODE_VERSION: "22"
+
+validate-scripts:
+  stage: validate
+  image: bash:5.2
+  script:
+    - bash -n scripts/publish-nexus.sh
+    - bash -n scripts/harness-sync.sh
+    - bash -n .claude/hooks/block-sensitive-files.sh
+
+mcp-test-and-build:
+  stage: test
+  image: node:22-alpine
+  script:
+    - cd mcp-adr-governance
+    - npm ci
+    - npm run typecheck
+    - npm test
+    - npm run build
+  artifacts:
+    paths:
+      - mcp-adr-governance/dist/
+    expire_in: 1 day
+
+sast-semgrep:
+  stage: sast
+  image: semgrep/semgrep:latest
+  script:
+    - semgrep scan --config auto --error .
+  allow_failure: false
+
+sast-sonarqube:
+  stage: sast
+  image: sonarsource/sonar-scanner-cli:latest
+  variables:
+    SONAR_USER_HOME: "${CI_PROJECT_DIR}/.sonar"
+  script:
+    - sonar-scanner -Dsonar.host.url="${SONARQUBE_URL}" -Dsonar.token="${SONARQUBE_TOKEN}"
+  only:
+    - main
+
+publish-nexus:
+  stage: publish
+  image: node:22-bookworm-slim
+  dependencies:
+    - mcp-test-and-build
+  script:
+    - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
+    - chmod +x scripts/publish-nexus.sh
+    - ./scripts/publish-nexus.sh "${CI_COMMIT_TAG:-1.0.0}"
+  only:
+    - main
+    - tags
+
+gitops-argocd-rancher-sync:
+  stage: gitops
+  image: alpine/curl:latest
+  script:
+    - |
+      echo "Triggering ArgoCD / Rancher OCI GitOps sync for version ${CI_COMMIT_TAG:-1.0.0}"
+      curl -fsS -X POST "${ARGOCD_WEBHOOK_URL}" \
+        -H "Authorization: Bearer ${ARGOCD_TOKEN}" \
+        -H "Content-Type: application/json" \
+        -d "{\"revision\":\"${CI_COMMIT_SHA}\",\"app\":\"ai-harness-enterprise-kit\"}"
+  only:
+    - tags

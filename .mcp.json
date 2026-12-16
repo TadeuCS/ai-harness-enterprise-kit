@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "adr-governance": {
+      "command": "node",
+      "args": [
+        "mcp-adr-governance/dist/index.js"
+      ],
+      "env": {
+        "HARNESS_REPO_ROOT": "."
+      }
+    }
+  }
+}
