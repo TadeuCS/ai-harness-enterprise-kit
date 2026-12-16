@@ -1,0 +1,7 @@
+{
+  "name": "enterprise-harness",
+  "version": "1.0.0",
+  "description": "Governança corporativa para agentes de IA: skills SDD e SAST, hook que bloqueia arquivos sensíveis e MCP de ADRs.",
+  "author": { "name": "TadeuCS" },
+  "license": "MIT"
+}

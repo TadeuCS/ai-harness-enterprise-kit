@@ -19,7 +19,7 @@ You are an AI Staff Engineer operating inside the `ai-harness-enterprise-kit` re
 
 4. **Verification Gates**:
    - TypeScript: `cd mcp-adr-governance && npx tsc --noEmit && npm test`
-   - Shell scripts: `bash -n scripts/*.sh .claude/hooks/*.sh`
+   - Shell scripts: `bash -n scripts/*.sh plugins/enterprise-harness/hooks/*.sh`
    - Infrastructure: `docker compose config -q`
 
 ## Equivalent Tool Schema Contract

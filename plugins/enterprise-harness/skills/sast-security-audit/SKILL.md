@@ -17,7 +17,7 @@ Use esta skill antes de finalizar qualquer entrega de código, pipeline CI/CD ou
    ```bash
    bash -n scripts/publish-nexus.sh
    bash -n scripts/harness-sync.sh
-   bash -n .claude/hooks/block-sensitive-files.sh
+   bash -n plugins/enterprise-harness/hooks/block-sensitive-files.sh
    ```
 3. **Docker Compose & Infra**:
    ```bash

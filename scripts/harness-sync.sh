@@ -55,6 +55,8 @@ if [[ -n "${SOURCE_DIR}" ]]; then
   cp -f "${SOURCE_ABS}/.mcp.json" "${TARGET_ABS}/"
   mkdir -p "${TARGET_ABS}/.claude" "${TARGET_ABS}/harnesses" "${TARGET_ABS}/docs/specs" "${TARGET_ABS}/docs/adr"
   cp -R "${SOURCE_ABS}/.claude/." "${TARGET_ABS}/.claude/"
+  mkdir -p "${TARGET_ABS}/plugins"
+  cp -R "${SOURCE_ABS}/plugins/." "${TARGET_ABS}/plugins/"
   cp -R "${SOURCE_ABS}/harnesses/." "${TARGET_ABS}/harnesses/"
   cp -f "${SOURCE_ABS}/docs/specs/_template-spec.md" "${TARGET_ABS}/docs/specs/"
   cp -f "${SOURCE_ABS}/docs/adr/_template-adr.md" "${TARGET_ABS}/docs/adr/"
@@ -67,5 +69,5 @@ else
   tar -xzf "${TMP_ARCHIVE}" -C "${TARGET_ABS}"
 fi
 
-chmod +x "${TARGET_ABS}/.claude/hooks/block-sensitive-files.sh" || true
+chmod +x "${TARGET_ABS}/plugins/enterprise-harness/hooks/block-sensitive-files.sh" || true
 echo "[harness-sync] Harness v${VERSION} synchronized successfully into ${TARGET_ABS}."
