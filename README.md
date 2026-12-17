@@ -116,7 +116,7 @@ O `ci-cd.yml` (publicação) continua rodando typecheck e Vitest de forma duplic
 Os badges acima são **badges estáticos**, atualizados manualmente a partir da última medição local em 2026-12-17 (commit-base `4f9239f`). Os testes shell não têm instrumentação: são **shell sem percentual de cobertura**, por isso o percentual do badge vale só para o código TypeScript medido pelo Vitest. Para reproduzir:
 
 ```bash
-bash scripts/test.sh                                  # TOTAL: 44 passed, 0 failed
+bash scripts/test.sh                                  # TOTAL: 48 passed, 0 failed
 cd mcp-adr-governance && npm ci && npx vitest run --coverage   # 7 testes, 90.29% de linhas
 ```
 
