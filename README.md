@@ -1,5 +1,7 @@
 # AI Harness Enterprise Kit
 
+![CI](https://github.com/TadeuCS/ai-harness-enterprise-kit/actions/workflows/ci.yml/badge.svg?branch=main)
+![CI/CD](https://github.com/TadeuCS/ai-harness-enterprise-kit/actions/workflows/ci-cd.yml/badge.svg?branch=main)
 ![shell tests](https://img.shields.io/badge/shell%20tests-48%20passing-brightgreen)
 ![vitest](https://img.shields.io/badge/vitest-7%20passing-brightgreen)
 ![coverage](https://img.shields.io/badge/coverage-90.29%25-brightgreen)
@@ -100,7 +102,7 @@ O workflow `.github/workflows/ci.yml` roda em PR e push para `main`: lint (`bash
 
 O `ci-cd.yml` (publicação) continua rodando typecheck e Vitest de forma duplicada ao `ci.yml`: foi mantido assim para não alterar o gate de release. Achados conhecidos do zizmor no `ci-cd.yml`, deixados de fora por tocarem o fluxo de publicação: `cache-poisoning` (2, `setup-node` com cache), `archived-uses` (`semgrep-action`) e `template-injection` informativo (`vars.HARNESS_S3_BUCKET`).
 
-Os badges acima são **badges estáticos**, atualizados manualmente a partir da última medição local em 2026-12-17 (commit-base `4f9239f`). Os testes shell não têm instrumentação: são **shell sem percentual de cobertura**, por isso o percentual do badge vale só para o código TypeScript medido pelo Vitest. Para reproduzir:
+Os badges acima são **badges estáticos**, atualizados manualmente a partir da última medição local em 2026-12-17 (antes da reescrita do histórico; o SHA original não existe mais). Os testes shell não têm instrumentação: são **shell sem percentual de cobertura**, por isso o percentual do badge vale só para o código TypeScript medido pelo Vitest. Para reproduzir:
 
 ```bash
 bash scripts/test.sh                                  # TOTAL: 48 passed, 0 failed
@@ -110,7 +112,7 @@ cd mcp-adr-governance && npm ci && npx vitest run --coverage   # 7 testes, 90.29
 ## Estado e limitações
 
 - Nada foi publicado: o Nexus, o registry e a distribuição para 50+ devs descritos na arquitetura são o desenho de referência; o fluxo foi exercitado apenas localmente e em `DRY_RUN`.
-- Os workflows do GitHub Actions ainda não rodaram no GitHub; os números acima vêm de execução local.
+- CI executado no GitHub Actions: `ci.yml` e `ci-cd.yml` verdes na `main` em 2026-12-17, commit `98b641c`. Jobs de `ci.yml`: Vitest + coverage (>= 90%), Lint (bash -n, ShellCheck, tsc) e Shell tests. Jobs de `ci-cd.yml`: SAST (Semgrep & GitGuardian), Validate Scripts, Typecheck & Vitest e Publish to Nexus & Trigger AWS / Rancher. O job de publicação passou sem que isso confirme um Nexus, AWS ou Rancher reais: nada foi publicado de fato. Os números de cobertura dos badges continuam sendo a medição local.
 - A cobertura Vitest mede só `governance.ts`; os testes shell não têm percentual de cobertura.
 - Não há teste de integração com os harnesses reais (Codex, OpenCode, Gemini, Grok): os arquivos de entrada são regras e configurações, não foram validados contra cada ferramenta.
 - O plugin não carrega o MCP (decisão do ADR 0002); o `.mcp.json` da raiz continua necessário.
