@@ -1,5 +1,10 @@
 # AI Harness Enterprise Kit
 
+![shell tests](https://img.shields.io/badge/shell%20tests-44%20passing-brightgreen)
+![vitest](https://img.shields.io/badge/vitest-7%20passing-brightgreen)
+![coverage](https://img.shields.io/badge/coverage-90.29%25-brightgreen)
+![node](https://img.shields.io/badge/node-22-brightgreen)
+
 Kit corporativo de **governança, padronização e distribuição Multi-Harness** para engenharia assistida por IA em escala.
 
 Este repositório demonstra como estruturar regras de engenharia (*Spec-Driven Development*, ADRs, Hooks de segurança, Skills e MCP Servers) de forma **agnóstica ao agente** e distribuí-las de maneira centralizada para dezenas de desenvolvedores sem *configuration drift*.
@@ -101,6 +106,17 @@ bash scripts/test.sh
 ```
 
 Executa todos os `tests/*.test.sh` (shell puro, sem dependências): `harness-sync.sh`, hook de arquivos sensíveis, validade do plugin e `publish-nexus.sh --dry-run` (requer `mcp-adr-governance/dist`, gerado por `npm run build`).
+
+### 6. CI e badges
+
+O workflow `.github/workflows/ci.yml` roda em PR e push para `main`: lint (`bash -n`, ShellCheck, `tsc --noEmit`), os testes shell (com total no resumo do job) e o Vitest com cobertura, que falha abaixo de 90% (linhas, instruções e funções de `mcp-adr-governance/src/governance.ts`; `index.ts` é só a ligação do servidor MCP e fica fora da medição). Os números aparecem no resumo de cada job e os relatórios sobem como artifact.
+
+Os badges acima são **badges estáticos**, atualizados manualmente a partir da última medição local em 2026-12-17 (commit-base `4f9239f`). Os testes shell não têm instrumentação: são **shell sem percentual de cobertura**, por isso o percentual do badge vale só para o código TypeScript medido pelo Vitest. Para reproduzir:
+
+```bash
+bash scripts/test.sh                                  # TOTAL: 44 passed, 0 failed
+cd mcp-adr-governance && npm ci && npx vitest run --coverage   # 7 testes, 90.29% de linhas
+```
 
 ---
 

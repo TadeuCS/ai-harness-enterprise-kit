@@ -1,0 +1,129 @@
+name: CI (lint + tests + coverage)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  lint:
+    name: Lint (bash -n, ShellCheck, tsc)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Syntax check shell scripts (bash -n)
+        run: git ls-files '*.sh' | xargs -t -n1 bash -n
+
+      - name: ShellCheck (zero warnings)
+        run: git ls-files '*.sh' | xargs shellcheck -x -S style
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: mcp-adr-governance/package-lock.json
+
+      - name: Typecheck MCP server
+        working-directory: mcp-adr-governance
+        run: |
+          npm ci
+          npm run typecheck
+
+  shell-tests:
+    name: Shell tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Run shell tests
+        run: bash scripts/test.sh | tee shell-tests.log
+
+      - name: Publish summary
+        if: always()
+        run: |
+          total="$(grep '^TOTAL:' shell-tests.log || echo 'TOTAL: 0 passed, 0 failed')"
+          {
+            echo "## Shell tests"
+            echo
+            echo "| Suite | Passed | Failed | Line coverage |"
+            echo "| --- | --- | --- | --- |"
+            echo "| tests/*.test.sh | $(awk '{print $2}' <<<"${total}") | $(awk '{print $4}' <<<"${total}") | n/a (shell is not instrumented) |"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload shell test log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: shell-tests-log
+          path: shell-tests.log
+          if-no-files-found: error
+
+  vitest:
+    name: Vitest + coverage (>= 90%)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+        working-directory: mcp-adr-governance
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: mcp-adr-governance/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests with coverage (threshold 90% in vitest.config.ts)
+        run: npx vitest run --coverage --reporter=default --reporter=json --outputFile.json=coverage/results.json
+
+      - name: Publish summary
+        if: always()
+        run: |
+          {
+            echo "## Vitest (mcp-adr-governance)"
+            echo
+            echo "| Package | Tests | Passed | Failed | Lines | Statements | Functions |"
+            echo "| --- | --- | --- | --- | --- | --- | --- |"
+            jq -r --slurpfile c coverage/coverage-summary.json \
+              '"| mcp-adr-governance | \(.numTotalTests) | \(.numPassedTests) | \(.numFailedTests) | \($c[0].total.lines.pct)% | \($c[0].total.statements.pct)% | \($c[0].total.functions.pct)% |"' \
+              coverage/results.json
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: vitest-coverage
+          path: mcp-adr-governance/coverage
+          if-no-files-found: error
