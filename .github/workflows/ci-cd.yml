@@ -7,25 +7,31 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   validate-and-test:
     name: Validate Scripts, Typecheck & Vitest
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Validate shell scripts syntax
         run: |
           bash -n scripts/publish-nexus.sh
           bash -n scripts/harness-sync.sh
-          bash -n .claude/hooks/block-sensitive-files.sh
+          bash -n plugins/enterprise-harness/hooks/block-sensitive-files.sh
+          for f in scripts/test.sh tests/*.sh; do bash -n "$f" || exit 1; done
 
       - name: Validate Docker Compose configuration
         run: docker compose config -q
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           cache: "npm"
@@ -39,23 +45,27 @@ jobs:
           npm test
           npm run build
 
+      - name: Run shell tests and validate plugin
+        run: bash scripts/test.sh
+
   sast-security:
     name: SAST (Semgrep & GitGuardian)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
+          persist-credentials: false
           fetch-depth: 0
 
       - name: Run Semgrep SAST
-        uses: semgrep/semgrep-action@v1
+        uses: semgrep/semgrep-action@713efdd345f3035192eaa63f56867b88e63e4e5d # v1
         with:
           config: auto
 
       - name: Run GitGuardian Secret Scan
         if: env.GITGUARDIAN_API_KEY != ''
-        uses: GitGuardian/ggshield-action@v1
+        uses: GitGuardian/ggshield-action@60b8b0ad58c307757756e0aa127e23170ef73c2f # v1
         env:
           GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
 
@@ -66,10 +76,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
 

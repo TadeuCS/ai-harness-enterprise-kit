@@ -14,7 +14,8 @@ validate-scripts:
   script:
     - bash -n scripts/publish-nexus.sh
     - bash -n scripts/harness-sync.sh
-    - bash -n .claude/hooks/block-sensitive-files.sh
+    - bash -n plugins/enterprise-harness/hooks/block-sensitive-files.sh
+    - for f in scripts/test.sh tests/*.sh; do bash -n "$f" || exit 1; done
 
 mcp-test-and-build:
   stage: test
@@ -29,6 +30,14 @@ mcp-test-and-build:
     paths:
       - mcp-adr-governance/dist/
     expire_in: 1 day
+
+shell-tests:
+  stage: sast
+  image: node:22-bookworm-slim
+  dependencies:
+    - mcp-test-and-build
+  script:
+    - bash scripts/test.sh
 
 sast-semgrep:
   stage: sast

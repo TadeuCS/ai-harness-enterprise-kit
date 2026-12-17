@@ -58,6 +58,9 @@ Em vez de depender de cópias manuais ou submódulos Git frágeis:
 - O script `scripts/publish-nexus.sh` empacota o `mcp-adr-governance` e os templates de harness em um artefato versionado (SemVer) e publica no **Sonatype Nexus**.
 - O script `scripts/harness-sync.sh` atua como CLI de bootstrap para desenvolvedores e containers (`.devcontainer`), garantindo que todos utilizem exatamente a versão homologada pela equipe de Plataforma/Segurança.
 
+### 2.1 Plugin Versionável
+`plugins/enterprise-harness/` (SemVer em `plugin.json`) é a fonte única de skills e hooks para o Claude Code (o registro MCP segue no `.mcp.json` da raiz), incluído no tarball do Nexus e sincronizado pelo `harness-sync.sh`. Decisão em [ADR 0002](docs/adr/0002-plugin-packaging.md). Os testes de contrato vivem em `tests/` e rodam via `scripts/test.sh`.
+
 ### 3. Governança em Tempo de Execução (MCP + Hooks)
-- **Camada Preventiva (Hooks)**: `.claude/hooks/block-sensitive-files.sh` intercepta chamadas de leitura/escrita antes da execução (`PreToolUse`) e bloqueia acesso a `.env`, chaves `.pem`/`.key` e arquivos de segredos.
+- **Camada Preventiva (Hooks)**: `plugins/enterprise-harness/hooks/block-sensitive-files.sh` intercepta chamadas de leitura/escrita antes da execução (`PreToolUse`) e bloqueia acesso a `.env`, chaves `.pem`/`.key` e arquivos de segredos.
 - **Camada Estrutural (MCP Server)**: `mcp-adr-governance` fornece um contrato padrão via *Model Context Protocol* para consultar ADRs existentes (`list_adrs`) e validar a estrutura SDD (`validate_sdd_structure`) antes que o agente considere uma tarefa concluída.

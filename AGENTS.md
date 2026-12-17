@@ -19,6 +19,6 @@ Este arquivo define o contrato de execução para o **OpenAI Codex CLI** no repo
    - Nunca leia, modifique ou imprima `.env`, `.env.*` (exceto `.env.example`), `*.pem`, `*.key`, `id_rsa` ou `secrets/`.
    - Nunca insira tokens ou senhas reais; use apenas placeholders.
 4. **Validação Final**:
-   - Scripts bash: `bash -n scripts/*.sh .claude/hooks/*.sh`.
+   - Scripts bash: `bash -n scripts/*.sh plugins/enterprise-harness/hooks/*.sh`.
    - Docker Compose: `docker compose config -q`.
    - SAST: `docker compose --profile sast run --rm semgrep` (quando Docker disponível).

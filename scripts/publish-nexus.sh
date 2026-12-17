@@ -17,12 +17,14 @@ DIST_DIR="${REPO_ROOT}/dist"
 ARCHIVE_NAME="ai-harness-enterprise-kit-${VERSION}.tar.gz"
 ARCHIVE_PATH="${DIST_DIR}/${ARCHIVE_NAME}"
 
-echo "[publish-nexus] Building mcp-adr-governance..."
-cd "${REPO_ROOT}/mcp-adr-governance"
-npm ci
-npm run typecheck
-npm test
-npm run build
+if [[ "${SKIP_BUILD:-false}" != "true" ]]; then
+  echo "[publish-nexus] Building mcp-adr-governance..."
+  cd "${REPO_ROOT}/mcp-adr-governance"
+  npm ci
+  npm run typecheck
+  npm test
+  npm run build
+fi
 
 echo "[publish-nexus] Packaging harness bundle (${ARCHIVE_NAME})..."
 mkdir -p "${DIST_DIR}"
@@ -35,6 +37,7 @@ tar -czf "${ARCHIVE_PATH}" \
   GUIDELINES.md \
   .mcp.json \
   .claude \
+  plugins \
   harnesses \
   docs/specs/_template-spec.md \
   docs/adr/_template-adr.md \

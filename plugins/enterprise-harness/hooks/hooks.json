@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/block-sensitive-files.sh\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'D=\"${CLAUDE_PROJECT_DIR:-.}/mcp-adr-governance\"; if [ -d \"$D/node_modules\" ]; then cd \"$D\" && npx tsc --noEmit; fi'"
+          }
+        ]
+      }
+    ]
+  }
+}

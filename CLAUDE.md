@@ -16,7 +16,7 @@ Você está operando no repositório `ai-harness-enterprise-kit`. Siga rigorosam
    - Sempre execute `npm test` e `npx tsc --noEmit` em `mcp-adr-governance/` após alterações TypeScript.
 4. **Segurança & SAST**:
    - Nunca leia, edite ou exponha `.env`, `.env.*`, `*.pem`, `*.key`, `id_rsa` ou arquivos em `secrets/`.
-   - O hook `.claude/hooks/block-sensitive-files.sh` bloqueia automaticamente violações em `PreToolUse`.
-   - Antes de concluir entregas de segurança ou infra, execute o checklist da skill `sast-security-audit`.
+   - O hook `plugins/enterprise-harness/hooks/block-sensitive-files.sh` bloqueia automaticamente violações em `PreToolUse`.
+   - Antes de concluir entregas de segurança ou infra, execute o checklist da skill `sast-security-audit` (as skills só existem via plugin: inicie com `claude --plugin-dir plugins/enterprise-harness` ou instale o plugin `enterprise-harness`).
 5. **Governança via MCP**:
    - Use o MCP server `adr-governance` (`.mcp.json`) para listar ADRs (`list_adrs`) e validar estrutura SDD (`validate_sdd_structure`).
