@@ -5,109 +5,96 @@
 ![coverage](https://img.shields.io/badge/coverage-90.29%25-brightgreen)
 ![node](https://img.shields.io/badge/node-22-brightgreen)
 
-Kit corporativo de **governança, padronização e distribuição Multi-Harness** para engenharia assistida por IA em escala.
+Kit de governança para times que usam vários assistentes de IA: regras, hooks de segurança, skills e um MCP Server escritos uma vez e distribuídos de forma centralizada, sem *configuration drift*.
 
-Este repositório demonstra como estruturar regras de engenharia (*Spec-Driven Development*, ADRs, Hooks de segurança, Skills e MCP Servers) de forma **agnóstica ao agente** e distribuí-las de maneira centralizada para dezenas de desenvolvedores sem *configuration drift*.
+Projeto de portfólio de Tadeu Sousa. Estado atual: nada publicado nem implantado (veja [Estado e limitações](#estado-e-limitações)).
 
----
+## Em 30 segundos
 
-## O Problema que Este Projeto Resolve
+- **Problema:** com Claude Code, Codex CLI, OpenCode, Gemini e Grok no mesmo time, cada dev acaba com prompts e regras próprios, agentes mexem em `.env` e chaves, e features entram sem spec ou ADR.
+- **Solução:** um único repositório com as regras traduzidas para cada harness, um plugin do Claude Code (skills + hooks) e o MCP Server `mcp-adr-governance`, com scripts para empacotar (`publish-nexus.sh`) e sincronizar (`harness-sync.sh`) o kit nos repositórios de produto.
+- **Diferencial técnico:** plugin como fonte única (sem cópias geradas), hook `PreToolUse` que bloqueia arquivos sensíveis e testes em shell puro para hook, scripts e plugin.
+- **Medido localmente:** 48 testes shell, 7 testes Vitest e 90,29% de cobertura de linhas em `governance.ts`, com gate de 90% no CI (veja [Qualidade e evidências](#qualidade-e-evidências)).
 
-Quando times de engenharia adotam múltiplos assistentes de IA (**Claude Code**, **Codex CLI**, **OpenCode**, **Gemini / Antigravity**, **Grok**), surgem quatro problemas críticos em produção:
+## Destaques de engenharia
 
-1. **Harness Drift**: cada desenvolvedor cria seus próprios prompts e regras locais, gerando código inconsistente entre squads.
-2. **Vazamento de Segredos e Falhas de Segurança**: agentes editando arquivos `.env`, chaves privadas ou ignorando padrões de SAST.
-3. **Falta de Rastreabilidade (Context Loss)**: features implementadas sem especificação prévia (*Spec-Driven Development*) ou registro de decisões arquiteturais (ADRs).
-4. **Dificuldade de Distribuição Corporativa**: copiar e colar `.claude/` ou `AGENTS.md` manualmente entre 50+ repositórios não escala.
+| Decisão | O que foi feito | Onde está |
+| :--- | :--- | :--- |
+| Fonte única, sem drift | Skills e hook vivem só no plugin; as cópias em `.claude/` foram removidas em vez de geradas | [ADR 0002](docs/adr/0002-plugin-packaging.md) |
+| Trade-off documentado | O MCP fica fora do plugin porque um caminho relativo quebraria fora deste repo; evolução futura descrita no ADR | [ADR 0002](docs/adr/0002-plugin-packaging.md) |
+| Guardrail executável | Hook `PreToolUse` bloqueia `.env`, `*.pem` e `secrets/`; coberto por teste | [`block-sensitive-files.sh`](plugins/enterprise-harness/hooks/block-sensitive-files.sh), [`hook.test.sh`](tests/hook.test.sh) |
+| Distribuição versionada | Empacotamento SemVer e publicação no Nexus, com modo `DRY_RUN` testado | [`publish-nexus.sh`](scripts/publish-nexus.sh), [`publish-nexus.test.sh`](tests/publish-nexus.test.sh) |
+| Governança consultável por agentes | MCP Server com as tools `list_adrs` e `validate_sdd_structure` | [`governance.ts`](mcp-adr-governance/src/governance.ts) |
+| Testes sem dependências | Shell puro, estilo BDD, descrições em pt-BR, sem framework extra (bats descartado no ADR) | [`scripts/test.sh`](scripts/test.sh), [`tests/`](tests) |
+| Gate de cobertura | O CI falha abaixo de 90% em linhas, instruções e funções | [`ci.yml`](.github/workflows/ci.yml) |
+| Spec-Driven Development | Templates de spec e ADR; o MCP valida a estrutura antes do PR | [`docs/specs`](docs/specs), [`docs/adr`](docs/adr) |
 
----
+## Arquitetura
 
-## Arquitetura Multi-Harness
+O mesmo conjunto de regras chega a cada harness por seu arquivo de entrada. O repositório é a fonte única, o CI valida, o Nexus guarda a versão homologada e o `harness-sync.sh` injeta os arquivos nos repositórios de produto.
 
-O mesmo conjunto de regras de negócio, segurança e SDD é traduzido para os principais harnesses de mercado, mantendo paridade funcional:
+```mermaid
+flowchart LR
+    SSOT["Repositório do kit<br/>(fonte única)"] --> CI["CI: lint, testes, SAST"]
+    CI -->|publish-nexus.sh| NEXUS["Sonatype Nexus"]
+    NEXUS -->|harness-sync.sh| PROD["Repositório de produto"]
+    PROD --> H["Claude Code, Codex CLI,<br/>OpenCode, Gemini, Grok"]
+    H -->|stdio| MCP["mcp-adr-governance"]
+    H -.->|PreToolUse| HOOK["block-sensitive-files.sh"]
+```
 
-| Ferramenta / Harness | Arquivo(s) de Entrada | Hooks / Guardrails | Skills / Comandos | Integração MCP |
+Diagrama completo, com GitLab CI e ArgoCD/Rancher: [ARCHITECTURE.md](ARCHITECTURE.md).
+
+| Harness | Arquivo(s) de entrada | Guardrails | Skills / comandos | MCP |
 | :--- | :--- | :--- | :--- | :--- |
-| **Claude Code** | `CLAUDE.md`, `.claude/settings.json` | `PreToolUse` (`block-sensitive-files.sh`), `PostToolUse` | `plugins/enterprise-harness/skills/*/SKILL.md` | `.mcp.json` |
-| **Codex CLI** | `AGENTS.md` | Regras explícitas de bloqueio e SAST | Fluxo SDD & Audit | Via CLI / stdio |
-| **OpenCode** | `opencode.json` | Permissões e instruções globais | Prompts reutilizáveis | `mcp` nativo no JSON |
-| **Gemini / Antigravity** | `GEMINI.md` | Guardrails de segurança e SAST | Skills compatíveis | MCP stdio |
-| **Grok** | `harnesses/grok/system-prompt.md` | System prompt com restrições rígidas | Tool schemas equivalentes | Contrato JSON |
+| Claude Code | `CLAUDE.md`, `.claude/settings.json` | `PreToolUse` (`block-sensitive-files.sh`), `PostToolUse` | `plugins/enterprise-harness/skills/*/SKILL.md` | `.mcp.json` |
+| Codex CLI | `AGENTS.md` | Regras explícitas de bloqueio e SAST | Fluxo SDD e auditoria | Via CLI / stdio |
+| OpenCode | `opencode.json` | Permissões e instruções globais | Prompts reutilizáveis | `mcp` nativo no JSON |
+| Gemini / Antigravity | `GEMINI.md` | Guardrails de segurança e SAST | Skills compatíveis | MCP stdio |
+| Grok | `harnesses/grok/system-prompt.md` | System prompt com restrições | Tool schemas equivalentes | Contrato JSON |
 
----
+## Stack
 
-## Spec-Driven Development (SDD) & ADRs
+| Camada | Tecnologia |
+| :--- | :--- |
+| MCP Server | TypeScript, Node.js 22, Vitest |
+| Scripts e testes | Bash 5+ (testes em shell puro) |
+| Qualidade e segurança | ShellCheck, Semgrep, SonarQube, GitGuardian |
+| Infra local | Docker Compose (Nexus 3, SonarQube, Semgrep) |
+| CI | GitHub Actions e GitLab CI |
 
-Nenhuma feature deve ser implementada diretamente no código antes de passar pelo fluxo SDD:
+## Como rodar e testar
 
-1. **Spec (`docs/specs/<feature>.md`)**: define objetivo, requisitos funcionais, não-funcionais, contratos de API e critérios de aceite usando `docs/specs/_template-spec.md`.
-2. **ADR (`docs/adr/NNNN-<titulo>.md`)**: registra decisões arquiteturais relevantes usando `docs/adr/_template-adr.md`.
-3. **Validação Automatizada via MCP**: o servidor `mcp-adr-governance` expõe as tools `list_adrs` e `validate_sdd_structure` para que qualquer agente valide a conformidade do repositório antes de abrir PR.
-
----
-
-## Centralização e Disseminação Corporativa (Nexus + GitHub/GitLab)
-
-Para eliminar o *drift* entre times:
-
-1. **Single Source of Truth**: este repositório no GitHub/GitLab versionado com **SemVer** via tags (`v1.0.0`).
-2. **Empacotamento & Registry Interno**: o pipeline CI/CD compila o MCP Server (`mcp-adr-governance`), executa testes e SAST, e publica o pacote npm/tarball homologado no **Sonatype Nexus Repository** (`scripts/publish-nexus.sh`).
-3. **Disseminação (`scripts/harness-sync.sh`)**: desenvolvedores ou pipelines de bootstrap executam o script de sincronização que baixa a versão aprovada do Nexus/Git e injeta os arquivos de harness (`CLAUDE.md`, `AGENTS.md`, `opencode.json`, `GEMINI.md`, `.claude/`) nos repositórios de produto.
-
-Para detalhes visuais do fluxo completo, consulte [ARCHITECTURE.md](./ARCHITECTURE.md).
-
----
-
-## Como Rodar Localmente
-
-### Pré-requisitos
-- Docker & Docker Compose
-- Node.js 22+
-- Bash 5+
-
-### 1. Subir a Infraestrutura Local (Nexus + SonarQube)
+Pré-requisitos: Node.js 22+, Bash 5+ e, para a infraestrutura local, Docker com Compose.
 
 ```bash
-docker compose up -d
-```
-
-Serviços disponíveis após os healthchecks ficarem `healthy`:
-- **Sonatype Nexus 3**: `http://localhost:8081`
-- **SonarQube Community**: `http://localhost:9000`
-
-### 2. Executar SAST Local com Semgrep
-
-```bash
-docker compose --profile sast run --rm semgrep
-```
-
-### 3. Compilar e Testar o MCP Server (`mcp-adr-governance`)
-
-```bash
+# Build e testes do MCP Server
 cd mcp-adr-governance
 npm install
 npx tsc --noEmit
 npm test
 npm run build
-```
+cd ..
 
-### 4. Validar Scripts de Distribuição e Hooks
+# Testes shell (exige mcp-adr-governance/dist, gerado por npm run build)
+bash scripts/test.sh
 
-```bash
+# Verificação de sintaxe dos scripts e do hook
 bash -n scripts/publish-nexus.sh
 bash -n scripts/harness-sync.sh
 bash -n plugins/enterprise-harness/hooks/block-sensitive-files.sh
 ```
 
-### 5. Rodar os Testes Shell (`scripts/test.sh`)
+Infraestrutura local opcional (Nexus em `http://localhost:8081`, SonarQube em `http://localhost:9000`) e SAST com Semgrep:
 
 ```bash
-bash scripts/test.sh
+docker compose up -d
+docker compose --profile sast run --rm semgrep
 ```
 
-Executa todos os `tests/*.test.sh` (shell puro, sem dependências): `harness-sync.sh`, hook de arquivos sensíveis, validade do plugin e `publish-nexus.sh --dry-run` (requer `mcp-adr-governance/dist`, gerado por `npm run build`).
+`bash scripts/test.sh` executa todos os `tests/*.test.sh`: `harness-sync.sh`, hook de arquivos sensíveis, validade do plugin, CI e `publish-nexus.sh` em modo `DRY_RUN`.
 
-### 6. CI e badges
+## Qualidade e evidências
 
 O workflow `.github/workflows/ci.yml` roda em PR e push para `main`: lint (`bash -n`, ShellCheck, `tsc --noEmit`), os testes shell (com total no resumo do job) e o Vitest com cobertura, que falha abaixo de 90% (linhas, instruções e funções de `mcp-adr-governance/src/governance.ts`; `index.ts` é só a ligação do servidor MCP e fica fora da medição). Os números aparecem no resumo de cada job e os relatórios sobem como artifact. O job de testes shell builda o MCP server antes (`publish-nexus.test.sh` exige `mcp-adr-governance/dist`). A cobertura mede só `governance.ts`.
 
@@ -120,11 +107,26 @@ bash scripts/test.sh                                  # TOTAL: 48 passed, 0 fail
 cd mcp-adr-governance && npm ci && npx vitest run --coverage   # 7 testes, 90.29% de linhas
 ```
 
----
+## Estado e limitações
+
+- Nada foi publicado: o Nexus, o registry e a distribuição para 50+ devs descritos na arquitetura são o desenho de referência; o fluxo foi exercitado apenas localmente e em `DRY_RUN`.
+- Os workflows do GitHub Actions ainda não rodaram no GitHub; os números acima vêm de execução local.
+- A cobertura Vitest mede só `governance.ts`; os testes shell não têm percentual de cobertura.
+- Não há teste de integração com os harnesses reais (Codex, OpenCode, Gemini, Grok): os arquivos de entrada são regras e configurações, não foram validados contra cada ferramenta.
+- O plugin não carrega o MCP (decisão do ADR 0002); o `.mcp.json` da raiz continua necessário.
 
 ## Plugin `enterprise-harness`
 
-`plugins/enterprise-harness/` empacota no formato de plugin do Claude Code as skills `sdd-feature-kickoff` e `sast-security-audit`, o hook `PreToolUse` que bloqueia `.env`, `*.pem` e `secrets/`, e o `PostToolUse` de typecheck. O MCP `adr-governance` não vai no plugin: é distribuído pelo `.mcp.json` da raiz (ADR 0002). É a fonte única dessas peças (as cópias em `.claude/skills` foram removidas; veja o [ADR 0002](docs/adr/0002-plugin-packaging.md)). As skills só existem via plugin: carregue-o com `claude --plugin-dir plugins/enterprise-harness` (teste local) ou instale-o via marketplace/`claude plugin install` quando publicado. O `harness-sync.sh` e o `publish-nexus.sh` distribuem o diretório `plugins/` junto com o kit.
+`plugins/enterprise-harness/` empacota no formato de plugin do Claude Code as skills `sdd-feature-kickoff` e `sast-security-audit`, o hook `PreToolUse` que bloqueia `.env`, `*.pem` e `secrets/`, e o `PostToolUse` de typecheck. É a fonte única dessas peças (veja o [ADR 0002](docs/adr/0002-plugin-packaging.md)). As skills só existem via plugin: carregue-o com `claude --plugin-dir plugins/enterprise-harness` (teste local) ou instale-o via marketplace/`claude plugin install` quando publicado. O `harness-sync.sh` e o `publish-nexus.sh` distribuem o diretório `plugins/` junto com o kit.
+
+## Fluxo SDD e distribuição
+
+1. **Spec** (`docs/specs/<feature>.md`, a partir de [`_template-spec.md`](docs/specs/_template-spec.md)): objetivo, requisitos, contratos e critérios de aceite.
+2. **ADR** (`docs/adr/NNNN-<titulo>.md`, a partir de [`_template-adr.md`](docs/adr/_template-adr.md)): decisões arquiteturais relevantes.
+3. **Validação via MCP:** `list_adrs` e `validate_sdd_structure` checam a conformidade antes do PR.
+4. **Distribuição:** o CI empacota o MCP Server e os templates, `scripts/publish-nexus.sh` publica no Nexus com tag SemVer e `scripts/harness-sync.sh` injeta `CLAUDE.md`, `AGENTS.md`, `opencode.json`, `GEMINI.md` e `.claude/` nos repositórios de produto.
+
+Decisões registradas: [ADR 0001](docs/adr/0001-multi-harness-and-nexus-distribution.md) (multi-harness e Nexus) e [ADR 0002](docs/adr/0002-plugin-packaging.md) (plugin). Regras de engenharia: [GUIDELINES.md](GUIDELINES.md).
 
 ---
 
