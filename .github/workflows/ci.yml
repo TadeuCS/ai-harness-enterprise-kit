@@ -57,6 +57,19 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: mcp-adr-governance/package-lock.json
+
+      - name: Build MCP server (publish-nexus.test.sh needs dist/)
+        working-directory: mcp-adr-governance
+        run: |
+          npm ci
+          npm run build
+
       - name: Run shell tests
         run: bash scripts/test.sh | tee shell-tests.log
 

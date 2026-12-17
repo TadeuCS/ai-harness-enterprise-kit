@@ -21,6 +21,10 @@ it "concurrency cancela execuções antigas" grep -q 'cancel-in-progress: true' 
 it "job de lint roda bash -n e shellcheck" bash -c "grep -q 'bash -n' '${WF}' && grep -q 'shellcheck' '${WF}'"
 it "job de lint roda typecheck do MCP server" grep -q 'npm run typecheck' "${WF}"
 it "job shell-tests roda scripts/test.sh e publica o resumo" bash -c "grep -q 'scripts/test.sh' '${WF}' && grep -q 'GITHUB_STEP_SUMMARY' '${WF}'"
+it "job shell-tests builda o MCP server antes de scripts/test.sh" bash -c "
+  b=\"\$(grep -n 'npm run build' '${WF}' | head -1 | cut -d: -f1)\";
+  t=\"\$(grep -n 'bash scripts/test.sh' '${WF}' | head -1 | cut -d: -f1)\";
+  [[ -n \"\$b\" && -n \"\$t\" && \"\$b\" -lt \"\$t\" ]]"
 it "job vitest roda com cobertura" grep -q 'vitest run --coverage' "${WF}"
 it "relatórios sobem como artifact mesmo com falha" grep -q 'if: always()' "${WF}"
 it "workflow não usa segredos" bash -c "! grep -q 'secrets\\.' '${WF}'"

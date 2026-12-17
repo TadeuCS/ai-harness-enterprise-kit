@@ -1,6 +1,6 @@
 # AI Harness Enterprise Kit
 
-![shell tests](https://img.shields.io/badge/shell%20tests-44%20passing-brightgreen)
+![shell tests](https://img.shields.io/badge/shell%20tests-48%20passing-brightgreen)
 ![vitest](https://img.shields.io/badge/vitest-7%20passing-brightgreen)
 ![coverage](https://img.shields.io/badge/coverage-90.29%25-brightgreen)
 ![node](https://img.shields.io/badge/node-22-brightgreen)
@@ -109,7 +109,9 @@ Executa todos os `tests/*.test.sh` (shell puro, sem dependências): `harness-syn
 
 ### 6. CI e badges
 
-O workflow `.github/workflows/ci.yml` roda em PR e push para `main`: lint (`bash -n`, ShellCheck, `tsc --noEmit`), os testes shell (com total no resumo do job) e o Vitest com cobertura, que falha abaixo de 90% (linhas, instruções e funções de `mcp-adr-governance/src/governance.ts`; `index.ts` é só a ligação do servidor MCP e fica fora da medição). Os números aparecem no resumo de cada job e os relatórios sobem como artifact.
+O workflow `.github/workflows/ci.yml` roda em PR e push para `main`: lint (`bash -n`, ShellCheck, `tsc --noEmit`), os testes shell (com total no resumo do job) e o Vitest com cobertura, que falha abaixo de 90% (linhas, instruções e funções de `mcp-adr-governance/src/governance.ts`; `index.ts` é só a ligação do servidor MCP e fica fora da medição). Os números aparecem no resumo de cada job e os relatórios sobem como artifact. O job de testes shell builda o MCP server antes (`publish-nexus.test.sh` exige `mcp-adr-governance/dist`). A cobertura mede só `governance.ts`.
+
+O `ci-cd.yml` (publicação) continua rodando typecheck e Vitest de forma duplicada ao `ci.yml`: foi mantido assim para não alterar o gate de release. Achados conhecidos do zizmor no `ci-cd.yml`, deixados de fora por tocarem o fluxo de publicação: `cache-poisoning` (2, `setup-node` com cache), `archived-uses` (`semgrep-action`) e `template-injection` informativo (`vars.HARNESS_S3_BUCKET`).
 
 Os badges acima são **badges estáticos**, atualizados manualmente a partir da última medição local em 2026-12-17 (commit-base `4f9239f`). Os testes shell não têm instrumentação: são **shell sem percentual de cobertura**, por isso o percentual do badge vale só para o código TypeScript medido pelo Vitest. Para reproduzir:
 
